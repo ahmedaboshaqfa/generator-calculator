@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حاسبة سحب المولد</title>
+<meta name="claude:search" content="حاسبة عربية لتكلفة الكهرباء من المولد: تدخل سعر الكيلو واط أو سعر اشتراك أسبوعي ثابت لكل أمبير، والسحب بالأمبير أو الواط وعدد ساعات التشغيل، فتظهر تكلفة الساعة واليوم والأسبوع والشهر. فيها عدّاد بإبرة، وجدول خيارات حسب عدد الساعات يوميًا، وقائمة أجهزة منزلية لتقدير السحب يمكن أن تضيف إليها أجهزتك بقدرتها بالواط. ومقارنة بين أكثر من مولد، وسجل لحفظ الحسابات والرجوع إليها. تشبه عداد الكهرباء أو فاتورة اشتراك المولد.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical, neighbourly, a tool used every week to check the generator bill.
+   IDEA: the generator's own panel — yellow steel housing, an analogue ammeter, a rolling kWh counter.
+   PICTURE: a large ammeter dial whose needle follows the draw, with the monthly cost on a meter counter beneath it.
+   COLOUR and TYPE: generator-housing yellow, charcoal ink, warning red needle; Lalezar (shop-sign lettering) for figures, Tajawal for text.
+   LAYOUT: modest title, then the panel (inputs | meter), then hours-per-day options, then the appliance estimator. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4c20d,#1d1c17);--panel:light-dark(#fffdf4,#2a2922);--ink:light-dark(#1f1d17,#f3efe0);--mute:light-dark(#5d584a,#b5ae98);
+--line:light-dark(#e4dcc0,#403e33);--steel:light-dark(#2b2a25,#121210);--red:light-dark(#d62d20,#ff5a4a);--chip:light-dark(#f6efd6,#34322a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Tajawal,"Segoe UI",Tahoma,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font:400 clamp(32px,5vw,48px)/1.05 Lalezar,Tajawal,sans-serif;margin:0 0 6px;text-wrap:balance}
+.lead{margin:0;max-width:62ch;font-weight:500}
+h2{font:400 26px/1.2 Lalezar,Tajawal,sans-serif;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 16px;font-size:15px}
+.panel{background:var(--panel);border-radius:18px;padding:clamp(16px,2.6vw,28px);box-shadow:0 2px 0 rgba(0,0,0,.18),0 18px 40px -24px rgba(0,0,0,.45)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(16px,2.5vw,32px);margin-top:20px}
+.field{margin-bottom:16px}
+label,.lbl{display:block;font-weight:700;margin-bottom:6px}
+.row{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--chip);border:2px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px}
+input[type=number]{flex:1 1 120px;font-weight:700;font-size:20px;direction:ltr;text-align:right}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.seg{display:inline-flex;background:var(--chip);border:2px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;font:inherit;font-weight:700;color:var(--mute);padding:0 14px;min-height:38px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--steel);color:#f4c20d}
+.hint{font-size:13px;color:var(--mute);margin-top:5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{font:inherit;font-size:14px;font-weight:700;border:2px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:0 12px;min-height:36px;cursor:pointer}
+.chips button[aria-pressed=true]{border-color:var(--steel);background:var(--steel);color:#f4c20d}
+.meter{background:var(--steel);color:#f3efe0;border-radius:18px;padding:clamp(16px,2.5vw,26px);display:flex;flex-direction:column;gap:14px}
+.dial{width:100%;max-width:440px;margin:0 auto;display:block}
+.count{text-align:center}
+.count small{display:block;color:#c9c2a8;font-size:14px}
+.big{font:400 clamp(44px,8vw,72px)/1 Lalezar,Tajawal,sans-serif;color:#f4c20d;letter-spacing:.5px;white-space:nowrap;display:inline-flex;gap:4px;direction:ltr}
+.big span{background:#000;border-radius:6px;padding:4px 6px 0}
+.big .cur{background:none;color:#f3efe0;font-size:.55em;align-self:center}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cell{background:rgba(255,255,255,.07);border-radius:12px;padding:10px 8px;text-align:center}
+.cell b{display:block;font:400 22px/1.15 Lalezar,Tajawal,sans-serif;color:#fff;white-space:nowrap}
+.cell small{color:#c9c2a8;font-size:13px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer;background:#f4c20d;color:#1f1d17}
+.btn.ghost{background:none;border:2px solid currentColor;color:inherit}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:14px;color:var(--mute);font-weight:700}
+td.n{direction:ltr;text-align:left;font-weight:700}
+tr.on td{background:var(--chip)}
+tr.on td:first-child{box-shadow:inset -4px 0 0 var(--red)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,2.5vw,32px);margin-top:20px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 92px 112px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.app input{min-height:40px;font-size:16px;padding:6px 8px;text-align:center;direction:ltr}
+.app .w{color:var(--mute);font-size:14px}
+.app .nm{display:flex;align-items:center;gap:6px}
+.del{flex:none;border:0;background:var(--chip);color:var(--red);font:inherit;font-weight:800;width:32px;height:32px;border-radius:8px;cursor:pointer}
+.tag{font-size:12px;color:var(--mute);font-weight:500}
+.add{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;margin-top:14px;padding:12px;border:2px dashed var(--line);border-radius:14px}
+.add .lbl{grid-column:1/-1;margin:0}
+.add input{min-height:44px;font-size:16px;padding:8px 10px}
+.add input[type=number]{font-size:16px}
+@media(max-width:420px){.add{grid-template-columns:minmax(0,1fr) 90px}.add .btn{grid-column:1/-1}}
+.sum{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;font-weight:700}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+.scroll{overflow-x:auto}
+.cmpS{margin-top:20px}
+.gen{display:grid;grid-template-columns:minmax(0,1.2fr) 140px minmax(0,2fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.gen b{display:block;font-size:17px}.gen small{display:block;font-size:13px;color:var(--mute)}
+.gp input{width:100%;min-height:42px;font-size:17px;font-weight:700;direction:ltr;text-align:right;padding:6px 10px}
+.bar{height:26px;background:var(--chip);border-radius:8px;position:relative;overflow:hidden;margin-bottom:4px}
+.bar i{position:absolute;top:0;bottom:0;inset-inline-start:0;background:var(--steel);border-radius:8px;transition:width .35s}
+.gen.best .bar i{background:#1f8a4c}.gen.best .gt{color:#1f8a4c;font-weight:700}
+.gacts{display:flex;gap:6px}
+.gacts button{font:inherit;font-weight:700;font-size:14px;min-height:40px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.gacts .x{color:var(--red)}
+.add.g4{grid-template-columns:minmax(0,1fr) 180px 110px auto}
+@media(max-width:640px){.gen{grid-template-columns:minmax(0,1fr) 120px}.gen>div:nth-child(3),.gacts{grid-column:1/-1}.gacts button{flex:1}.add.g4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add.g4 .btn{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+.log{margin-top:20px}
+.logHead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.saveRow{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+.saveRow input{flex:1 1 220px}
+.entries{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.entry{border:2px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.entry h3{margin:0;font-size:17px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.entry h3 b{font:400 24px/1 Lalezar,Tajawal,sans-serif;white-space:nowrap;direction:ltr}
+.entry time,.entry .meta{font-size:13px;color:var(--mute)}
+.entry .acts{display:flex;gap:6px;margin-top:4px}
+.entry .acts button{flex:1;font:inherit;font-size:14px;font-weight:700;min-height:40px;border-radius:10px;border:2px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.entry .acts .x{flex:0 0 auto;padding:0 12px;color:var(--red)}
+.empty{color:var(--mute);border:2px dashed var(--line);border-radius:14px;padding:20px;text-align:center}
+footer{background:var(--steel);color:#f3efe0;text-align:center}
+footer p{margin:4px 0}
+footer .by{font:400 22px/1.3 Lalezar,Tajawal,sans-serif;color:#f4c20d}
+footer a{color:#f4c20d;font-weight:700}
+footer .ph{direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-weight:700;letter-spacing:.5px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--steel);color:#f4c20d;padding:10px 18px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+#needle{transition:transform .5s cubic-bezier(.3,1.4,.5,1);transform-origin:200px 200px}
+@media (prefers-reduced-motion:reduce){#needle{transition:none}}
+@media(max-width:820px){.main,.two{grid-template-columns:minmax(0,1fr)}.meter{order:-1}}
+@media(max-width:420px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.app{grid-template-columns:minmax(0,1fr) 72px 96px}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+<h1>حاسبة سحب المولد</h1>
+<p class="lead">اختار الدفع بالكيلو أو اشتراك أسبوعي بالأمبير، اكتب السعر والسحب وعدد ساعات التشغيل، وشوف كم بتدفع بالساعة واليوم والشهر — وكم بتوفّر لو قلّلت الساعات.</p>
+</div></header>
+
+<main class="band"><div class="wrap">
+<section class="main">
+  <div class="panel">
+    <div class="field">
+      <span class="lbl" id="modeLbl">طريقة الدفع</span>
+      <div class="seg" id="modeSeg" role="group" aria-labelledby="modeLbl"><button type="button" data-m="kwh" aria-pressed="true">حسب الكيلو</button><button type="button" data-m="sub" aria-pressed="false">اشتراك أسبوعي بالأمبير</button></div>
+    </div>
+    <div class="field" id="subF" hidden>
+      <label for="sub">سعر الأمبير بالأسبوع</label>
+      <div class="row"><input id="sub" type="number" inputmode="decimal" min="0" step="1" value="25"></div>
+      <div class="hint">الاشتراك سعره ثابت مهما شغّلت، وبينحسب على عدد الأمبيرات المشترك فيها.</div>
+    </div>
+    <div class="field">
+      <label for="price" id="priceLbl">سعر الكيلو واط (kWh)</label>
+      <div class="row">
+        <input id="price" type="number" inputmode="decimal" min="0" step="0.1" value="6">
+        <select id="cur" aria-label="العملة"><option value="₪">شيكل ₪</option><option value="$">دولار $</option><option value="د.أ">دينار د.أ</option><option value="ل.ل">ليرة ل.ل</option><option value="ج.م">جنيه ج.م</option></select>
+      </div>
+    </div>
+    <div class="field">
+      <span class="lbl" id="drawLbl">السحب</span>
+      <div class="row">
+        <input id="draw" type="number" inputmode="decimal" min="0" step="0.5" value="2" aria-labelledby="drawLbl">
+        <div class="seg" id="unitSeg" role="group" aria-label="وحدة السحب"><button type="button" data-u="A" aria-pressed="true">أمبير</button><button type="button" data-u="W" aria-pressed="false">واط</button></div>
+      </div>
+      <div class="chips" id="ampChips"></div>
+      <div class="hint" id="drawHint"></div>
+    </div>
+    <div class="field">
+      <label for="hours">ساعات التشغيل باليوم</label>
+      <div class="row"><input id="hours" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="8"></div>
+      <div class="chips" id="hrChips"></div>
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <span class="lbl">إعدادات</span>
+      <div class="row">
+        <label style="flex:1 1 140px;font-weight:500;margin:0">أيام الشهر<input id="days" type="number" min="1" max="31" value="30" style="width:100%;margin-top:4px"></label>
+        <label style="flex:1 1 140px;font-weight:500;margin:0">الجهد (فولت)<input id="volt" type="number" min="100" max="400" value="220" style="width:100%;margin-top:4px"></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="meter" aria-live="polite">
+    <svg class="dial" viewBox="0 0 400 232" role="img" aria-label="عداد السحب">
+      <defs><linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf4"/><stop offset="1" stop-color="#e9e1c4"/></linearGradient></defs>
+      <path d="M20 200 A180 180 0 0 1 380 200 Z" fill="#000" opacity=".35" transform="translate(0 6)"/>
+      <path d="M20 200 A180 180 0 0 1 380 200 Z" fill="url(#face)"/>
+      <path d="M44 200 A156 156 0 0 1 356 200" fill="none" stroke="#e7dfc2" stroke-width="2"/>
+      <path id="redzone" fill="none" stroke="#d62d20" stroke-width="12" opacity=".85"/>
+      <g id="ticks"></g>
+      <text x="200" y="150" text-anchor="middle" font-family="Tajawal" font-weight="800" font-size="16" fill="#5d584a">أمبير</text>
+      <g id="needle"><path d="M196 200 L200 56 L204 200 Z" fill="#d62d20"/></g>
+      <circle cx="200" cy="200" r="14" fill="#2b2a25"/><circle cx="200" cy="200" r="5" fill="#f4c20d"/>
+      <rect x="0" y="200" width="400" height="32" fill="#2b2a25"/>
+      <text id="dialRead" x="200" y="224" text-anchor="middle" font-family="Tajawal" font-weight="700" font-size="17" fill="#f3efe0"></text>
+    </svg>
+    <div class="count">
+      <small id="bigLbl">التكلفة بالشهر</small>
+      <div class="big" id="big"></div>
+      <small id="kwhMonth"></small>
+      <small id="cmp" style="color:#f4c20d;margin-top:6px;font-weight:700"></small>
+    </div>
+    <div class="grid4">
+      <div class="cell"><b id="pH"></b><small>بالساعة</small></div>
+      <div class="cell"><b id="pD"></b><small>باليوم</small></div>
+      <div class="cell"><b id="pW"></b><small>بالأسبوع</small></div>
+      <div class="cell"><b id="p1"></b><small id="p1l">ساعة يوميًا / شهر</small></div>
+    </div>
+    <div class="tools">
+      <button class="btn" id="copy" type="button">نسخ الحساب</button>
+      <button class="btn ghost" id="saveTop" type="button">حفظ بالسجل</button>
+      <button class="btn ghost" id="reset" type="button">إرجاع القيم الافتراضية</button>
+    </div>
+  </div>
+</section>
+
+<section class="two">
+  <div class="panel">
+    <h2>خيارات حسب عدد الساعات</h2>
+    <p class="sub">نفس السعر والسحب، بتغيير ساعات التشغيل يوميًا. اضغط على أي سطر لتعتمده.</p>
+    <div class="scroll"><table id="opts"><thead id="optsHead"></thead><tbody></tbody></table></div>
+  </div>
+
+  <div class="panel">
+    <h2>ما بتعرف سحبك؟</h2>
+    <p class="sub">اكتب عدد الأجهزة اللي بتشغّلها مع بعض، ونحسبلك السحب التقريبي.</p>
+    <div id="apps"></div>
+    <form class="add" id="addForm" novalidate>
+      <span class="lbl">أضف جهاز من عندك</span>
+      <input id="newName" type="text" maxlength="40" placeholder="اسم الجهاز، مثلًا: مضخة مي" aria-label="اسم الجهاز">
+      <input id="newW" type="number" inputmode="decimal" min="1" step="1" placeholder="واط" aria-label="قدرة الجهاز بالواط">
+      <button class="btn" type="submit">أضف</button>
+    </form>
+    <div class="sum"><span id="appSum"></span><button class="btn" id="useApps" type="button" style="background:var(--steel);color:#f4c20d">اعتمد هذا السحب</button></div>
+    <p class="note">القدرات تقديرية ومتوسطة؛ الثلاجة والمكيّف يسحبوا أكثر لحظة التشغيل. شوف الملصق على الجهاز للرقم الدقيق.</p>
+  </div>
+</section>
+<section class="panel cmpS" id="compare">
+  <h2>مقارنة بين المولدات</h2>
+  <p class="sub">ضيف أسعار المولدات اللي حواليك وشوف مين الأوفر على نفس استهلاكك: <b id="cmpCtx"></b>. تقدر تعدّل السعر مباشرة من الخانة.</p>
+  <div id="gens"></div>
+  <form class="add g4" id="genForm" novalidate>
+    <span class="lbl">أضف مولد</span>
+    <input id="gName" type="text" maxlength="40" placeholder="اسم المولد" aria-label="اسم المولد">
+    <select id="gMode" aria-label="طريقة الدفع"><option value="kwh">حسب الكيلو</option><option value="sub">اشتراك أسبوعي بالأمبير</option></select>
+    <input id="gP" type="number" inputmode="decimal" min="0" step="0.1" placeholder="السعر" aria-label="السعر">
+    <button class="btn" type="submit">أضف</button>
+  </form>
+  <p class="note" id="sampleNote">المولدات الموجودة أمثلة للتجربة، عدّل أسعارها أو احذفها وضيف مولداتك.</p>
+</section>
+<section class="panel log" id="log">
+  <div class="logHead"><div><h2>سجل الحسابات</h2><p class="sub" style="margin:0">احفظ أي حساب لترجعله أو تقارن بين أكثر من خيار. السجل محفوظ على هذا الجهاز فقط.</p></div>
+  <button class="btn ghost" id="clearLog" type="button" style="color:var(--red)">مسح السجل</button></div>
+  <form class="saveRow" id="saveForm" novalidate>
+    <input id="logName" type="text" maxlength="50" placeholder="اسم الحساب (اختياري)، مثلًا: مولد الحارة" aria-label="اسم الحساب">
+    <button class="btn" type="submit" style="background:var(--steel);color:#f4c20d">احفظ الحساب الحالي</button>
+  </form>
+  <div class="entries" id="entries"></div>
+</section>
+<p class="note" style="color:inherit;opacity:.8">طريقة الحساب: الكيلو واط = (الأمبير × الجهد) ÷ 1000. التكلفة = الكيلو واط × ساعات التشغيل × سعر الكيلو. الأرقام الافتراضية للتجربة فقط.</p>
+</div></main>
+<footer class="band">
+  <p class="by">تصميم المهندس أحمد أبو شقفة</p>
+  <p>للتواصل أو الملاحظات: <span class="ph">00972597192134</span> · <a href="https://wa.me/972597192134" target="_blank" rel="noopener">راسلني واتساب</a></p>
+  <p style="font-size:13px;opacity:.7">© <span id="yr"></span> جميع الحقوق محفوظة</p>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const DEF={price:6,cur:'₪',draw:2,unit:'A',hours:8,days:30,volt:220,mode:'kwh',sub:25};let last={ph:0,pd:0,pm:0};
+const APPS=[['لمبة LED',10],['شاحن جوال',10],['راوتر إنترنت',12],['لابتوب',65],['مروحة',60],['تلفزيون',100],['ثلاجة',150],['فريزر',200],['غسالة',500],['مكواة',1200],['مكيّف 1 طن',1100],['سخان ماء',2000]];
+let st={...DEF},counts={},custom=[];
+try{const s=JSON.parse(localStorage.getItem('gen-calc')||'null');if(s){st={...DEF,...s.st};counts=s.counts||{};custom=Array.isArray(s.custom)?s.custom:[]}}catch(e){}
+const save=()=>{try{localStorage.setItem('gen-calc',JSON.stringify({st,counts,custom}))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const list=()=>APPS.map(([n,w],i)=>({k:String(i),n,w})).concat(custom.map(c=>({k:'c'+c.id,n:c.n,w:c.w,mine:true})));
+const num=(v,d=0)=>{const n=parseFloat(v);return isFinite(n)&&n>=0?n:d};
+const fmt=n=>(n>=100?Math.round(n).toLocaleString('en-US'):n.toLocaleString('en-US',{maximumFractionDigits:2}));
+const money=n=>fmt(n)+' '+st.cur;
+const watts=()=>st.unit==='A'?st.draw*st.volt:st.draw;
+const amps=()=>st.unit==='A'?st.draw:st.draw/st.volt;
+const costFor=h=>watts()/1000*h*st.price;
+
+/* dial ticks: 0–MAX amps over 180° */
+let MAX=10;
+function drawTicks(){
+  MAX=Math.max(10,Math.ceil(amps()/5)*5+ (amps()>=MAX?5:0));
+  let t='';const step=MAX<=10?1:MAX<=20?2:5;
+  for(let v=0;v<=MAX;v+=step/2){
+    const a=Math.PI-(v/MAX)*Math.PI,major=v%step===0;
+    const r1=156,r2=major?134:144,x1=200+r1*Math.cos(a),y1=200-r1*Math.sin(a),x2=200+r2*Math.cos(a),y2=200-r2*Math.sin(a);
+    t+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2b2a25" stroke-width="${major?3:1.5}"/>`;
+    if(major){const xr=200+118*Math.cos(a),yr=200-118*Math.sin(a)+6;t+=`<text x="${xr}" y="${yr}" text-anchor="middle" font-family="Tajawal" font-weight="700" font-size="15" fill="#2b2a25">${v}</text>`}
+  }
+  $('ticks').innerHTML=t;
+  const a0=Math.PI-0.8*Math.PI,x=200+150*Math.cos(a0),y=200-150*Math.sin(a0);
+  $('redzone').setAttribute('d',`M${x} ${y} A150 150 0 0 1 350 200`);
+}
+
+function render(){
+  const w=watts(),kw=w/1000,h=Math.min(st.hours,24),sub=st.mode==='sub';
+  const kd=kw*h,kiloD=kd*st.price,pd=sub?amps()*st.sub/7:kiloD,pm=pd*st.days,ph=h?pd/h:0,eff=kd?pd/kd:0;
+  last={ph,pd,pm};
+  $('subF').hidden=!sub;$('priceLbl').textContent=sub?'سعر الكيلو (للمقارنة فقط)':'سعر الكيلو واط (kWh)';
+  $('bigLbl').textContent=sub?'التكلفة بالشهر (اشتراك أسبوعي)':'التكلفة بالشهر';
+  let cmp='';if(sub){const km=kiloD*st.days,d=km-pm,hb=st.price?st.sub/(7*st.volt/1000*st.price):Infinity;
+    cmp=(d>0?`أوفر من الدفع بالكيلو بـ ${money(d)} بالشهر`:d<0?`الدفع بالكيلو أوفر بـ ${money(-d)} بالشهر`:'نفس تكلفة الدفع بالكيلو')+' · '+(hb<=24?`الاشتراك بيوفّر لو بتشغّل أكثر من ${fmt(hb)} ساعة باليوم`:'الكيلو أوفر حتى لو شغّلت 24 ساعة')}
+  $('cmp').textContent=cmp;
+  $('big').innerHTML=fmt(pm).split('').map(c=>`<span>${c}</span>`).join('')+`<span class="cur">${st.cur}</span>`;
+  $('kwhMonth').textContent=`${fmt(kw*h*st.days)} كيلو واط بالشهر · ${fmt(kw*h)} كيلو باليوم`;
+  $('pH').textContent=money(ph);$('pD').textContent=money(pd);$('pW').textContent=money(pd*7);$('p1').textContent=sub?money(eff):money(kw*st.price*st.days);$('p1l').textContent=sub?'سعر الكيلو الفعلي':'ساعة يوميًا / شهر';
+  $('drawHint').textContent=st.unit==='A'?`= ${fmt(w)} واط تقريبًا (${fmt(kw)} كيلو واط)`:`= ${fmt(amps())} أمبير تقريبًا على ${st.volt} فولت`;
+  drawTicks();
+  const deg=-90+Math.min(amps()/MAX,1)*180;
+  $('needle').style.transform=`rotate(${deg}deg)`;
+  $('dialRead').textContent=`${fmt(amps())} أمبير · ${fmt(w)} واط`;
+  const hrs=[1,2,3,4,6,8,10,12,16,20,24];if(!hrs.includes(h)&&h>0){hrs.push(h);hrs.sort((a,b)=>a-b)}
+  $('opts').tBodies[0].innerHTML=hrs.map(x=>{const m=costFor(x)*st.days,d=m-pm;
+    return `<tr class="${x===h?'on':''}" data-h="${x}" tabindex="0" style="cursor:pointer"><td>${x} ${x===1?'ساعة':x===2?'ساعتين':x<=10?'ساعات':'ساعة'}</td><td class="n">${fmt(kw*x)}</td><td class="n">${money(costFor(x))}</td><td class="n">${money(m)}</td><td class="n" style="color:${d<0?'#1f8a4c':d>0?'var(--red)':'inherit'}">${x===h?'—':(d>0?'+':'−')+money(Math.abs(d))}</td></tr>`}).join('');
+  $('optsHead').innerHTML=sub?'<tr><th>ساعات يوميًا</th><th>كيلو باليوم</th><th>سعر الكيلو الفعلي</th><th>لو بالكيلو / شهر</th><th>الأوفر</th></tr>':'<tr><th>ساعات يوميًا</th><th>كيلو باليوم</th><th>باليوم</th><th>بالشهر</th><th>الفرق عن حسابك</th></tr>';
+  if(sub)$('opts').tBodies[0].innerHTML=hrs.map(x=>{const km=costFor(x)*st.days,d=km-pm;
+    return `<tr class="${x===h?'on':''}" data-h="${x}" tabindex="0" style="cursor:pointer"><td>${x} ${x===1?'ساعة':x===2?'ساعتين':x<=10?'ساعات':'ساعة'}</td><td class="n">${fmt(kw*x)}</td><td class="n">${money(kw*x?pd/(kw*x):0)}</td><td class="n">${money(km)}</td><td style="color:${d>0?'#1f8a4c':d<0?'var(--red)':'inherit'};font-weight:700">${d>0?'الاشتراك بـ '+money(d):d<0?'الكيلو بـ '+money(-d):'متساويين'}</td></tr>`}).join('');
+  for(const b of document.querySelectorAll('[data-u]'))b.setAttribute('aria-pressed',b.dataset.u===st.unit);
+  for(const b of document.querySelectorAll('[data-m]'))b.setAttribute('aria-pressed',b.dataset.m===st.mode);
+  for(const b of document.querySelectorAll('#hrChips button'))b.setAttribute('aria-pressed',+b.dataset.v===st.hours);
+  for(const b of document.querySelectorAll('#ampChips button'))b.setAttribute('aria-pressed',+b.dataset.v===st.draw);
+  $('ampChips').style.display=st.unit==='A'?'flex':'none';
+  paintGens();
+  save();
+}
+
+function sync(){for(const k of ['price','sub','draw','hours','days','volt'])$(k).value=st[k];$('cur').value=st.cur}
+
+$('hrChips').innerHTML=[1,2,4,6,8,12,24].map(v=>`<button type="button" data-v="${v}">${v} س</button>`).join('');
+$('ampChips').innerHTML=[1,2,3,5,10].map(v=>`<button type="button" data-v="${v}">${v} أمبير</button>`).join('');
+function renderApps(){
+  $('apps').innerHTML=`<div class="app" style="font-size:13px;color:var(--mute);font-weight:700"><span>الجهاز</span><span style="text-align:center">العدد</span><span style="text-align:center">الواط</span></div>`+
+  list().map(a=>`<div class="app"><span class="nm">${a.mine?`<button type="button" class="del" data-del="${esc(a.k)}" aria-label="احذف ${esc(a.n)}">×</button>`:''}<span>${esc(a.n)}${a.mine?` <span class="tag">(من عندك)</span>`:''}</span></span><input type="number" min="0" step="1" data-i="${esc(a.k)}" value="${num(counts[a.k])}" aria-label="عدد ${esc(a.n)}"><span class="w" style="text-align:center" id="aw${esc(a.k)}"></span></div>`).join('');
+  appsTotal();
+}
+
+function appsTotal(){let t=0;list().forEach(a=>{const c=num(counts[a.k]),el=$('aw'+a.k);t+=c*a.w;if(el)el.textContent=c?`${fmt(c*a.w)} واط`:`${fmt(a.w)} واط`});
+  $('appSum').textContent=`المجموع: ${fmt(t)} واط ≈ ${fmt(t/st.volt)} أمبير`;return t}
+
+for(const k of ['price','sub','draw','hours','days','volt'])$(k).addEventListener('input',e=>{st[k]=num(e.target.value,0);if(k==='hours')st.hours=Math.min(st.hours,24);if(k==='days')st.days=Math.max(1,Math.min(31,st.days||1));if(k==='volt')st.volt=st.volt||220;render();if(k==='volt')appsTotal()});
+$('cur').addEventListener('change',e=>{st.cur=e.target.value;render()});
+$('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.mode=b.dataset.m;render()});
+$('unitSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.u===st.unit)return;
+  st.draw=b.dataset.u==='W'?Math.round(st.draw*st.volt):+(st.draw/st.volt).toFixed(2);st.unit=b.dataset.u;sync();render()});
+$('hrChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.hours=+b.dataset.v;sync();render()});
+$('ampChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.draw=+b.dataset.v;sync();render()});
+const pick=e=>{const r=e.target.closest('tr[data-h]');if(!r)return;st.hours=+r.dataset.h;sync();render()};
+$('opts').addEventListener('click',pick);$('opts').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
+$('apps').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const k=b.dataset.del;custom=custom.filter(c=>'c'+c.id!==k);delete counts[k];renderApps();save();toast('انحذف الجهاز')});
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const n=$('newName').value.trim(),w=num($('newW').value);
+  if(!n){toast('اكتب اسم الجهاز');$('newName').focus();return}
+  if(!w){toast('اكتب قدرة الجهاز بالواط');$('newW').focus();return}
+  const id=Date.now().toString(36);custom.push({id,n,w});counts['c'+id]=1;$('newName').value='';$('newW').value='';renderApps();save();toast('انضاف: '+n);$('newName').focus()});
+$('apps').addEventListener('input',e=>{const i=e.target.dataset.i;if(i==null)return;counts[i]=num(e.target.value);appsTotal();save()});
+$('useApps').addEventListener('click',()=>{const t=appsTotal();if(!t){toast('اكتب عدد جهاز واحد على الأقل');return}st.unit='W';st.draw=t;sync();render();toast('تم اعتماد السحب: '+fmt(t)+' واط');window.scrollTo({top:0,behavior:'smooth'})});
+$('reset').addEventListener('click',()=>{st={...DEF};sync();render();toast('رجعت القيم الافتراضية')});
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2200)}
+$('copy').addEventListener('click',async()=>{const h=st.hours,{ph,pd,pm}=last;
+  const txt=`حساب سحب المولد\n${st.mode==='sub'?'اشتراك أسبوعي: '+money(st.sub)+' للأمبير':'سعر الكيلو: '+money(st.price)}\nالسحب: ${fmt(amps())} أمبير (${fmt(watts())} واط)\nساعات التشغيل: ${h} باليوم\n—\nبالساعة: ${money(ph)}\nباليوم: ${money(pd)}\nبالأسبوع: ${money(pd*7)}\nبالشهر (${st.days} يوم): ${money(pm)}`;
+  try{await navigator.clipboard.writeText(txt);toast('تم النسخ')}catch(e){toast('ما قدرنا ننسخ، جرّب مرة ثانية')}});
+
+const GDEF=[{id:'s1',n:'مولد الحارة',m:'kwh',p:6},{id:'s2',n:'مولد السوق',m:'kwh',p:5},{id:'s3',n:'مولد الشارع العام',m:'sub',p:25}];
+let gens=null;try{const g=JSON.parse(localStorage.getItem('gen-calc-gens')||'null');if(Array.isArray(g))gens=g}catch(e){}
+let sample=!gens;if(!gens)gens=GDEF.map(g=>({...g}));
+const saveGens=()=>{sample=false;$('sampleNote').hidden=true;try{localStorage.setItem('gen-calc-gens',JSON.stringify(gens))}catch(e){}};
+const gMonth=g=>(g.m==='sub'?amps()*num(g.p)/7:watts()/1000*Math.min(st.hours,24)*num(g.p))*st.days;
+function buildGens(){
+  $('sampleNote').hidden=!sample;
+  $('gens').innerHTML=gens.length?gens.map(g=>`<div class="gen"><div><b>${esc(g.n)}</b><small>${g.m==='sub'?'اشتراك أسبوعي بالأمبير':'حسب الكيلو'}</small></div><label class="gp"><input type="number" inputmode="decimal" min="0" step="0.1" value="${num(g.p)}" data-gp="${esc(g.id)}" aria-label="سعر ${esc(g.n)}"><small class="gu"></small></label><div><div class="bar"><i></i></div><small class="gt"></small></div><div class="gacts"><button type="button" data-use="${esc(g.id)}">اعتمد</button><button type="button" class="x" data-gdel="${esc(g.id)}" aria-label="احذف ${esc(g.n)}">×</button></div></div>`).join(''):'<div class="empty">ما في مولدات للمقارنة. ضيف مولد من تحت.</div>';
+  paintGens();
+}
+function paintGens(){
+  $('cmpCtx').textContent=`${fmt(amps())} أمبير · ${fmt(Math.min(st.hours,24))} ساعة باليوم · شهر ${st.days} يوم`;
+  if(!gens.length)return;
+  const ms=gens.map(gMonth),mx=Math.max(...ms,1e-9),mn=Math.min(...ms),rows=$('gens').children;
+  gens.forEach((g,i)=>{const r=rows[i];if(!r)return;const m=ms[i],best=gens.length>1&&m===mn;
+    r.classList.toggle('best',best);r.querySelector('.bar i').style.width=(m/mx*100)+'%';
+    r.querySelector('.gu').textContent=st.cur+(g.m==='sub'?' للأمبير/أسبوع':' للكيلو');
+    r.querySelector('.gt').textContent=`${money(m)} بالشهر · ${money(m/st.days*7)} بالأسبوع`+(best?' · الأوفر':gens.length>1?` · أغلى بـ ${money(m-mn)}`:'')});
+}
+$('gens').addEventListener('input',e=>{const id=e.target.dataset.gp;if(id==null)return;const g=gens.find(x=>x.id===id);if(g){g.p=num(e.target.value);saveGens();paintGens()}});
+$('gens').addEventListener('click',e=>{const u=e.target.closest('[data-use]'),d=e.target.closest('[data-gdel]');
+  if(u){const g=gens.find(x=>x.id===u.dataset.use);if(!g)return;st.mode=g.m;if(g.m==='sub')st.sub=num(g.p);else st.price=num(g.p);sync();render();toast('اعتمدنا أسعار: '+g.n);window.scrollTo({top:0,behavior:'smooth'})}
+  if(d){gens=gens.filter(x=>x.id!==d.dataset.gdel);saveGens();buildGens();toast('انحذف المولد')}});
+$('genForm').addEventListener('submit',e=>{e.preventDefault();const n=$('gName').value.trim(),p=num($('gP').value);
+  if(!n){toast('اكتب اسم المولد');$('gName').focus();return}
+  if(!p){toast('اكتب السعر');$('gP').focus();return}
+  gens.push({id:Date.now().toString(36),n,m:$('gMode').value,p});saveGens();buildGens();$('gName').value='';$('gP').value='';toast('انضاف: '+n);$('gName').focus()});
+let logs=[];try{const l=JSON.parse(localStorage.getItem('gen-calc-log')||'[]');if(Array.isArray(l))logs=l}catch(e){}
+const saveLogs=()=>{try{localStorage.setItem('gen-calc-log',JSON.stringify(logs))}catch(e){toast('ما قدرنا نحفظ السجل على هذا المتصفح')}};
+const when=t=>{const d=new Date(t);try{return d.toLocaleString('ar-u-nu-latn',{dateStyle:'medium',timeStyle:'short'})}catch(e){return d.toLocaleString()}};
+function renderLog(){
+  $('clearLog').hidden=!logs.length;
+  if(!logs.length){$('entries').innerHTML='<div class="empty">لسا ما حفظت ولا حساب. اضبط الأرقام فوق واضغط «احفظ الحساب الحالي».</div>';return}
+  $('entries').innerHTML=logs.map(e=>{const s=e.st,cur=esc(s.cur),m=n=>fmt(n)+' '+cur;
+    const how=s.mode==='sub'?`اشتراك ${m(s.sub)} للأمبير بالأسبوع`:`${m(s.price)} للكيلو`;
+    return `<article class="entry"><h3><span>${esc(e.name)}</span><b>${m(e.pm)}</b></h3><time>${esc(when(e.t))}</time>
+    <div class="meta">${how} · ${fmt(e.a)} أمبير (${fmt(e.w)} واط) · ${fmt(s.hours)} ساعة باليوم</div>
+    <div class="meta">باليوم ${m(e.pd)} · بالأسبوع ${m(e.pd*7)} · الشهر ${fmt(s.days)} يوم</div>
+    <div class="acts"><button type="button" data-load="${esc(e.id)}">افتح الحساب</button><button type="button" class="x" data-rm="${esc(e.id)}" aria-label="احذف ${esc(e.name)}">حذف</button></div></article>`}).join('');
+}
+function addLog(){const name=$('logName').value.trim()||('حساب '+(logs.length+1));
+  logs.unshift({id:Date.now().toString(36),t:Date.now(),name,st:{...st},a:amps(),w:watts(),pd:last.pd,pm:last.pm});
+  if(logs.length>100)logs.length=100;saveLogs();$('logName').value='';renderLog();toast('انحفظ بالسجل: '+name)}
+$('saveForm').addEventListener('submit',e=>{e.preventDefault();addLog()});
+$('saveTop').addEventListener('click',()=>{addLog();$('log').scrollIntoView({behavior:'smooth',block:'start'})});
+$('entries').addEventListener('click',e=>{const l=e.target.closest('[data-load]'),r=e.target.closest('[data-rm]');
+  if(l){const x=logs.find(v=>v.id===l.dataset.load);if(x){st={...DEF,...x.st};sync();render();toast('فتحنا: '+x.name);window.scrollTo({top:0,behavior:'smooth'})}}
+  if(r){const i=logs.findIndex(v=>v.id===r.dataset.rm);if(i>-1){const [gone]=logs.splice(i,1);saveLogs();renderLog();undoT(gone,i)}}});
+let pendingClear=0;
+$('clearLog').addEventListener('click',()=>{if(Date.now()-pendingClear<3000){logs=[];saveLogs();renderLog();toast('انمسح السجل');pendingClear=0}else{pendingClear=Date.now();toast('اضغط مرة ثانية للتأكيد')}});
+let lastGone=null;function undoT(g,i){lastGone={g,i};toast('انحذف — اضغط Ctrl+Z للتراجع')}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&lastGone&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){logs.splice(lastGone.i,0,lastGone.g);lastGone=null;saveLogs();renderLog();toast('رجع الحساب')}});
+$('yr').textContent=new Date().getFullYear();
+sync();renderApps();buildGens();render();renderLog();
+}
+</script>
+</body>
+</html>
